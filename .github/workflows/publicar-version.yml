@@ -19,7 +19,7 @@ jobs:
       VERSION: ${{ github.ref_name }}
     steps:
       - name: Descargar el código de la etiqueta
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Generar el SBOM (CycloneDX) antes de empaquetar
         uses: anchore/sbom-action@v0.24.3
