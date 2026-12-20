@@ -13,8 +13,8 @@ corregir. No uses este código como ejemplo de cómo hacer las cosas.
 
 import hashlib
 import os
-import re
 import sqlite3
+import string
 import subprocess
 
 import yaml
@@ -25,7 +25,23 @@ NOTIFICATION_API_KEY = os.environ.get("REPORTAUDIT_NOTIFICATION_API_KEY", "")
 SMTP_PASSWORD = os.environ.get("REPORTAUDIT_SMTP_PASSWORD", "")
 
 # Lista blanca: solo nombres .html simples, sin rutas ni opciones (-x).
-NOMBRE_HTML_VALIDO = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*\.html")
+# Se valida con un conjunto de caracteres para los nombres de reporte (sin expresión regular,
+# para evitar ReDoS: CodeQL py/polynomial-redos).
+CARACTERES_PERMITIDOS = frozenset(string.ascii_letters + string.digits + "_.-")
+LONGITUD_MAXIMA_NOMBRE = 100
+
+
+def nombre_html_valido(nombre):
+    """True si el nombre es un .html sencillo: sin rutas, espacios ni opciones."""
+    return (
+        isinstance(nombre, str)
+        and 5 < len(nombre) <= LONGITUD_MAXIMA_NOMBRE
+        and nombre.endswith(".html")
+        and nombre[0] not in ".-"
+        and ".." not in nombre
+        and set(nombre) <= CARACTERES_PERMITIDOS
+    )
+
 
 RUTA_DB = os.path.join(os.path.dirname(__file__), "..", "reportes.db")
 
@@ -52,7 +68,7 @@ def buscar_reportes_cliente(nombre_cliente, ruta_db=RUTA_DB):
 
 def convertir_a_pdf(nombre_archivo):
     """Convierte un reporte HTML a PDF usando la utilidad del sistema."""
-    if not NOMBRE_HTML_VALIDO.fullmatch(nombre_archivo):
+    if not nombre_html_valido(nombre_archivo):
         raise ValueError("Nombre de archivo no válido")
     salida = nombre_archivo + ".pdf"
     try:
