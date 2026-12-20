@@ -1,0 +1,28 @@
+# Expediente de evidencias — ReportAudit 1.0.0
+
+- Repositorio: https://github.com/asuarez68/reportaudit-lab
+- Versión: v1.0.0
+- Fecha: 2026-12-21
+- Responsable: Alfonso Suárez
+
+> Índice de evidencias frente a la Cyber Resilience Act (Reglamento (UE) 2024/2847).
+> No es una declaración de conformidad: dice qué está demostrado y cómo comprobarlo.
+
+| # | Requisito | Referencia | Evidencia en ReportAudit | Enlace | Cómo lo verifica un tercero |
+|---|---|---|---|---|---|
+| 1 | Sin vulnerabilidades explotables conocidas al publicar | Anexo I, Parte I, 2.a | Checks SAST y SCA en verde en el commit de v1.0.0; Grype y Trivy «después»; VEX | [Checks de main](https://github.com/asuarez68/reportaudit-lab/actions/workflows/cadena-suministro.yml?query=branch%3Amain) · [grype-despues.txt](https://github.com/asuarez68/reportaudit-lab/blob/main/docs/evidencias/grype-despues.txt) · [VEX](https://github.com/asuarez68/reportaudit-lab/blob/main/docs/evidencias/reportaudit.openvex.json) | Abrir la última ejecución de «Cadena de suministro segura» en main: los 4 jobs en verde. En local: `pip-audit -r requirements.txt --no-deps` → «No known vulnerabilities found». |
+| 2 | Configuración segura por defecto | Anexo I, Parte I, 2.b | PR de auditoría (yaml.safe_load, secretos fuera del código); hotspots revisados | [PR #17](https://github.com/asuarez68/reportaudit-lab/pull/17) | Leer el diff del PR #17 (`yaml.safe_load`, `os.environ.get`); en SonarQube Cloud, rama main → Security Hotspots: ninguno «To review». |
+| 3 | Protección frente a accesos no autorizados | Anexo I, Parte I, 2.d | Credenciales en variables de entorno; regla propia de Gitleaks; push protection | [.gitleaks.toml](https://github.com/asuarez68/reportaudit-lab/blob/main/.gitleaks.toml) · [PR #18](https://github.com/asuarez68/reportaudit-lab/pull/18) | `git clone https://github.com/asuarez68/reportaudit-lab && gitleaks git . -c .gitleaks.toml` → «no leaks found». Settings → Advanced Security: Push protection «Enabled». |
+| 4 | Identificar y documentar los componentes (SBOM) | Anexo I, Parte II, 1 | SBOM CycloneDX atestado en la Release v1.0.0 | [Release v1.0.0](https://github.com/asuarez68/reportaudit-lab/releases/tag/v1.0.0) | Descargar `reportaudit-sbom.cdx.json` y `reportaudit-1.0.0.tar.gz`; `gh attestation verify reportaudit-1.0.0.tar.gz --repo asuarez68/reportaudit-lab --predicate-type https://cyclonedx.org/bom`. |
+| 5 | Corregir las vulnerabilidades sin demora | Anexo I, Parte II, 2 | Dependabot activo; PR de dependencias fusionado; puerta SCA obligatoria | [PR #22 (Dependabot)](https://github.com/asuarez68/reportaudit-lab/pull/22) · [PR #25 (puertas)](https://github.com/asuarez68/reportaudit-lab/pull/25) | Security → Dependabot: 0 alertas abiertas. Settings → Branches → main: «SCA - pip-audit» como check obligatorio. |
+| 6 | Pruebas y revisiones periódicas | Anexo I, Parte II, 3 | Pipeline en cada PR; Scorecard semanal | [Actions](https://github.com/asuarez68/reportaudit-lab/actions) · [Scorecard](https://github.com/asuarez68/reportaudit-lab/actions/workflows/scorecard.yml) | Abrir cualquier PR cerrado: 4 checks ejecutados. Ver la puntuación en https://scorecard.dev/viewer/?uri=github.com/asuarez68/reportaudit-lab |
+| 7 | Información sobre vulnerabilidades corregidas | Anexo I, Parte II, 4 | Borrador de aviso del simulacro (en un caso real, se publicaría con la versión corregida) | [Security → Advisories](https://github.com/asuarez68/reportaudit-lab/security/advisories) (borrador privado: visible solo para colaboradores) | Un colaborador abre el borrador: CWE-89, CVSS, versiones afectadas < 1.0.0, corregida 1.0.0 y créditos al investigador. |
+| 8 | Política de divulgación coordinada | Anexo I, Parte II, 5 | SECURITY.md y canal privado activado | [SECURITY.md](https://github.com/asuarez68/reportaudit-lab/blob/main/SECURITY.md) · [Policy](https://github.com/asuarez68/reportaudit-lab/security/policy) | Security → Overview: «Security policy • Enabled» y «Private vulnerability reporting • Enabled». |
+| 9 | Dirección de contacto para vulnerabilidades | Anexo I, Parte II, 6 | SECURITY.md → Report a vulnerability | [Report a vulnerability](https://github.com/asuarez68/reportaudit-lab/security/advisories/new) | Abrir el enlace con una cuenta de GitHub: aparece el formulario privado de informe. |
+| 10 | Distribución segura de las actualizaciones | Anexo I, Parte II, 7 | Release firmada: SHA256SUMS y procedencia Sigstore | [Release v1.0.0](https://github.com/asuarez68/reportaudit-lab/releases/tag/v1.0.0) | `sha256sum -c SHA256SUMS` → OK; `gh attestation verify reportaudit-1.0.0.tar.gz --repo asuarez68/reportaudit-lab` → verificación correcta. |
+| 11 | Período de soporte declarado | Art. 13.8 | SECURITY.md → Supported versions | [SECURITY.md](https://github.com/asuarez68/reportaudit-lab/blob/main/SECURITY.md#supported-versions) | Leer la tabla: versión 1.x soportada hasta 2031-10-31 (≥ 5 años). |
+| 12 | Trazabilidad: cada cambio nace de un Issue y entra por un PR revisado | Buena práctica (no es un requisito literal) | Milestone «Lab 1 - Secure supply chain» con sus Issues cerrados; PRs aprobados; protección de main | [Milestone](https://github.com/asuarez68/reportaudit-lab/milestones?state=closed) · [PRs cerrados](https://github.com/asuarez68/reportaudit-lab/pulls?q=is%3Apr+is%3Aclosed) | Abrir cualquier PR fusionado: enlaza su Issue (Closes/Refs) y tiene la aprobación de kneggon; Settings → Branches muestra la regla de main. |
+
+## Lo que este expediente todavía no incluye
+
+La evaluación de riesgos documentada, la documentación técnica completa del Anexo VII, la declaración UE de conformidad y el marcado CE. Los estudiaste en la Práctica 2.

@@ -1,0 +1,16 @@
+{
+  "@context": "https://openvex.dev/ns/v0.2.0",
+  "@id": "https://github.com/asuarez68/reportaudit-lab/vex/2026-001",
+  "author": "Alfonso Suarez <asuarez68@alu.ucam.edu>",
+  "timestamp": "2026-12-18T13:22:55Z",
+  "version": 1,
+  "statements": [
+    {
+      "vulnerability": { "name": "CVE-2024-34069", "aliases": ["GHSA-2g68-c3qc-8985"] },
+      "products": [ { "@id": "pkg:pypi/werkzeug@3.0.1" } ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "CVE-2024-34069 only affects the interactive Werkzeug debugger. ReportAudit starts Flask in app/servicio.py line 64 with app.run(host='127.0.0.1', ..., debug=False), so the debugger is never loaded and the vulnerable code is not in the execution path. Werkzeug is upgraded anyway in the Dependabot security PR (Part M.5)."
+    }
+  ]
+}
