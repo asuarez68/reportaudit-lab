@@ -91,7 +91,7 @@ Total: 13 vulnerabilidades (High: 1, Low: 1, Medium: 11).
 | Medida | Antes | Después |
 |---|---|---|
 | Hallazgos de Semgrep en `app/` | 3 (Failed) | 0 (Passed, rama `fix/auditoria-seguridad`) |
-| Alertas abiertas de CodeQL (Security → Code scanning) | 4 (#1 hash débil, #2 comandos, #3 log de datos sensibles, #4 SQL) + ReDoS `py/polynomial-redos` nueva en PR #17 | 0 abiertas: las 5 cerradas como *Fixed* |
+| Alertas abiertas de CodeQL (Security → Code scanning) | 4 en main (#1 hash débil, #2 comandos, #3 log de datos sensibles, #4 SQL) + ReDoS `py/polynomial-redos` nueva en la rama del PR #17 | 0 abiertas: las 4 de main cerradas como *Fixed*; la ReDoS se corrigió en la rama del PR #17 (commit 593b98d) antes de fusionarlo |
 | Vulnerabilidades en SonarQube Cloud (rama main) | 6 | Quality Gate *passed* en los PR posteriores al merge de #17 (#25, #28) |
 | Security Hotspots por revisar en SonarQube Cloud | 0 (los antiguos hotspots ya aparecen como vulnerabilidades, etiqueta `former-hotspot`) | 0 |
 | Vulnerabilidades de Grype sobre el SBOM | 13 | No medido con Grype (la herramienta se bloqueó en WSL el 20-12); como evidencia del después: `SCA - pip-audit` en verde en main, Dependabot 0 abiertas, Scorecard *Vulnerabilities* 10/10 |
