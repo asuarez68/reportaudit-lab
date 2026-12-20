@@ -171,9 +171,9 @@ El código actual está limpio porque la Parte M movió las credenciales a varia
 | Comprobación | Comando | Resultado |
 |---|---|---|
 | Huellas SHA-256 | `sha256sum -c SHA256SUMS` | `reportaudit-1.0.0.tar.gz: OK` · `reportaudit-sbom.cdx.json: OK` |
-| Procedencia (SLSA) | `gh attestation verify reportaudit-1.0.0.tar.gz --repo asuarez68/reportaudit-lab` | Atestación `https://slsa.dev/provenance/v1` generada por `publicar-version.yml@refs/tags/v1.0.0` (✅ en *Attestations*) |
-| SBOM atestado | `gh attestation verify reportaudit-1.0.0.tar.gz --repo asuarez68/reportaudit-lab --predicate-type https://cyclonedx.org/bom` | Atestación `https://cyclonedx.org/bom` (✅ en *Attestations*) |
-| Archivo alterado | `gh attestation verify alterado.tar.gz --repo asuarez68/reportaudit-lab` | Debe fallar: la huella del archivo alterado no coincide con ninguna atestación |
+| Procedencia (SLSA) | `gh attestation verify reportaudit-1.0.0.tar.gz --repo asuarez68/reportaudit-lab` | Sin errores con gh 2.89.0 (el gh de apt no tiene `attestation`); la atestación `https://slsa.dev/provenance/v1` la firma `publicar-version.yml@refs/tags/v1.0.0` |
+| SBOM atestado | `gh attestation verify reportaudit-1.0.0.tar.gz --repo asuarez68/reportaudit-lab --predicate-type https://cyclonedx.org/bom` | Sin errores: existe una atestación CycloneDX para ese mismo archivo |
+| Archivo alterado | `gh attestation verify alterado.tar.gz --repo asuarez68/reportaudit-lab` | ❌ Falla como debe: `HTTP 404` (ninguna atestación para la huella `sha256:3322860b…`), código de salida 1 |
 
 ### S. Madurez (OpenSSF Scorecard)
 | Check | Puntuación (0–10) | Qué la explica |
