@@ -35,14 +35,14 @@ llegues a la parte correspondiente.
 
 | Hallazgo | Manual (B) | SonarQube for IDE sin conexión (D) | SonarQube for IDE en Connected Mode (E) | SonarQube Cloud (F) | CodeQL (F) | Semgrep (G) | Trivy (K) |
 |---|---|---|---|---|---|---|---|
-| H1 Inyección SQL en `buscar_reportes_cliente` | ✓ | ✗ | ✓ SQL injection | ✓ `pythonsecurity:S3649` | pendiente (G.8) | ✗ | n/a |
-| H2 Inyección de comandos en `convertir_a_pdf` | ✓ | ✗ | ✓ Command injection | ✓ `pythonsecurity:S2076` | pendiente (G.8) | ✗ | n/a |
-| H3 Deserialización YAML insegura en `cargar_configuracion` | ✓ | ✗ | ✗ | ✗ | pendiente (G.8) | ✓ `avoid-pyyaml-load` | n/a |
-| H4 Hash MD5 en `hash_password_legacy` | ✓ | ✓ (línea 57) | ✓ hashing | ✓ `python:S4790` | pendiente (G.8) | ✓ `insecure-hash-algorithm-md5`, `md5-used-as-password` | n/a |
-| H5 Clave de API escrita en el código | ✓ | ✗ | ✗ | ✗ | pendiente (G.8) | ✗ | ✗ |
-| H6 Contraseña SMTP escrita en el código | ✓ | ✓ (línea 22) | ✓ password / SMTP secret | ✓ `python:S2068`, `secrets:S7552` | pendiente (G.8) | ✗ | ✗ |
+| H1 Inyección SQL en `buscar_reportes_cliente` | ✓ | ✗ | ✓ SQL injection | ✓ `pythonsecurity:S3649` | ✓ `py/sql-injection` (alerta #4) | ✗ | n/a |
+| H2 Inyección de comandos en `convertir_a_pdf` | ✓ | ✗ | ✓ Command injection | ✓ `pythonsecurity:S2076` | ✓ `py/command-line-injection` (alerta #2, crítica) | ✗ | n/a |
+| H3 Deserialización YAML insegura en `cargar_configuracion` | ✓ | ✗ | ✗ | ✗ | ✗ | ✓ `avoid-pyyaml-load` | n/a |
+| H4 Hash MD5 en `hash_password_legacy` | ✓ | ✓ (línea 57) | ✓ hashing | ✓ `python:S4790` | ✓ `py/weak-sensitive-data-hashing` (alerta #1) | ✓ `insecure-hash-algorithm-md5`, `md5-used-as-password` | n/a |
+| H5 Clave de API escrita en el código | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
+| H6 Contraseña SMTP escrita en el código | ✓ | ✓ (línea 22) | ✓ password / SMTP secret | ✓ `python:S2068`, `secrets:S7552` | ✗ | ✗ | ✗ |
 
-Además, SonarQube Cloud marcó `python:S4502` (protección CSRF desactivada) en `app/servicio.py:25`, que no estaba en mi lista manual.
+Además, CodeQL marcó `py/clear-text-logging-sensitive-data` (alerta #3, línea 62), y SonarQube Cloud marcó `python:S4502` (protección CSRF desactivada) en `app/servicio.py:25`, que no estaba en mi lista manual.
 La clave de API (H5) solo la detectó Gitleaks (Parte O, regla `generic-api-key`) y, con mi regla propia, también la contraseña SMTP.
 
 **Conclusión de la matriz:** ninguna herramienta lo detectó todo. Semgrep no vio las inyecciones (H1, H2) y SonarQube sí; SonarQube no vio el YAML inseguro (H3) y Semgrep sí; ninguna SAST ni Trivy vio la clave de API (H5). Depender de una sola herramienta deja huecos: hay que combinarlas (defensa en profundidad) y la revisión manual sigue siendo la referencia.
@@ -91,10 +91,10 @@ Total: 13 vulnerabilidades (High: 1, Low: 1, Medium: 11).
 | Medida | Antes | Después |
 |---|---|---|
 | Hallazgos de Semgrep en `app/` | 3 (Failed) | 0 (Passed, rama `fix/auditoria-seguridad`) |
-| Alertas abiertas de CodeQL (Security → Code scanning) | ver G.8 (incl. ReDoS `py/polynomial-redos` nueva en PR #17) | ReDoS marcada *Fixed* (commit 593b98d); PR #28: «No new alerts» |
+| Alertas abiertas de CodeQL (Security → Code scanning) | 4 (#1 hash débil, #2 comandos, #3 log de datos sensibles, #4 SQL) + ReDoS `py/polynomial-redos` nueva en PR #17 | 0 abiertas: las 5 cerradas como *Fixed* |
 | Vulnerabilidades en SonarQube Cloud (rama main) | 6 | Quality Gate *passed* en los PR posteriores al merge de #17 (#25, #28) |
 | Security Hotspots por revisar en SonarQube Cloud | 0 (los antiguos hotspots ya aparecen como vulnerabilidades, etiqueta `former-hotspot`) | 0 |
-| Vulnerabilidades de Grype sobre el SBOM | 13 | 0 en pip-audit (check obligatorio en verde en main); Scorecard *Vulnerabilities* 10/10 |
+| Vulnerabilidades de Grype sobre el SBOM | 13 | No medido con Grype (la herramienta se bloqueó en WSL el 20-12); como evidencia del después: `SCA - pip-audit` en verde en main, Dependabot 0 abiertas, Scorecard *Vulnerabilities* 10/10 |
 | Alertas abiertas de Dependabot | 13 (tras activar Dependabot) | Corregidas al fusionar el PR #22 (flask 3.1.3, jinja2 3.1.6, werkzeug 3.1.9) |
 
 En SonarQube for IDE (Connected Mode), el panel pasó de 5 a 2 avisos tras las correcciones de la Parte M.
@@ -116,7 +116,7 @@ En SonarQube for IDE (Connected Mode), el panel pasó de 5 a 2 avisos tras las c
 11. **Gitleaks: código limpio, historial no.** Tras la Parte M el código ya no tiene credenciales (`gitleaks dir app` → sin hallazgos), pero el commit de importación `afd56a0` sigue en el historial (`gitleaks git .` → 1 hallazgo con las reglas por defecto, 2 con mi regla). Cierra el riesgo la rotación, no el borrado.
 12. **¿Por qué pip-audit no desde la Parte G? (ratchet)** Si se hubiera exigido desde el principio, todos los PR habrían fallado por las dependencias vulnerables aún sin corregir. Primero se limpia (Parte M) y después se prohíbe retroceder (Parte P): el nivel solo sube.
 13. **Alerta de Dependabot vs check `SCA - pip-audit`.** La alerta avisa y propone un PR, pero no impide fusionar. El check obligatorio sí: un PR con una dependencia vulnerable no puede entrar en `main`.
-14. **Canal privado y `SECURITY.md`.** Un Issue es público y enseñaría a atacar el producto antes de que exista el parche; el canal privado permite corregir primero (divulgación coordinada). `SECURITY.md` dice cómo informar, en qué plazos se responde, qué versiones tienen soporte (hasta 2031-10-31) y protege al investigador de buena fe.
+14. **Canal privado y `SECURITY.md`.** Un Issue es público y enseñaría a atacar el producto antes de que exista el parche; el canal privado permite corregir primero (divulgación coordinada). `SECURITY.md` dice cómo informar, en qué plazos se responde, qué versiones tienen soporte (hasta 2031-12-31) y protege al investigador de buena fe.
 15. **Qué demuestra `gh attestation verify`.** Que el archivo lo construyó mi workflow, desde mi repositorio y una etiqueta concreta, y que nadie lo modificó después. No demuestra que el código sea seguro. `SHA256SUMS` no basta: quien cambie el archivo puede cambiar también las huellas, pero no puede falsificar la firma de mi workflow.
 16. **0 en *Maintained* (Scorecard).** No es un problema de seguridad: el repositorio tiene menos de 90 días de actividad. Una métrica mide una práctica concreta y hay que leer el porqué antes de sacar conclusiones.
 17. **Expediente vs B5 de la Práctica 2.** En la B5 propuse, para cada requisito del Anexo I, una herramienta o un proceso. Ahora ya **existen y se pueden comprobar**: SCA continuo (pip-audit obligatorio, Dependabot, Grype) y VEX (2.a); SBOM con Syft atestado en la Release (Parte II.1); actualizaciones de seguridad y distribución firmada con Sigstore (Parte II.2 y II.7); `SECURITY.md` con canal privado y período de soporte (Parte II.5/II.6, art. 13.8); y revisión por PR con SAST (Semgrep, CodeQL, SonarQube). **Siguen faltando**: las pruebas de arranque y la guía de bastionado (2.b), un DAST como OWASP ZAP, un modelo de amenazas STRIDE documentado y un `security.txt`. La diferencia es que en la Práctica 2 eran propuestas; en el expediente cada fila tiene un enlace y una forma de verificarla.

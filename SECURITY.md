@@ -4,7 +4,7 @@
 
 | Version | Supported          | End of security support |
 |---------|--------------------|-------------------------|
-| 1.x     | :white_check_mark: | 2031-10-31              |
+| 1.x     | :white_check_mark: | 2031-12-31              |
 | < 1.0   | :x:                | —                       |
 
 ## Reporting a vulnerability
